@@ -1,0 +1,7 @@
+psutil
+requests
+pyttsx3
+# pyautogui
+faster-whisper
+sounddevice
+numpy

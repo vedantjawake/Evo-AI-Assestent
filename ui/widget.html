@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+    width: 220px;
+    height: 220px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+
+  #stage {
+    width: 220px;
+    height: 220px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Outer wobbly aura - a soft, larger blurred blob behind the sphere
+     that slowly morphs its border-radius and rotates, matching the
+     wavy outer halo seen in the reference video. */
+  #aura {
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    border-radius: 46% 54% 50% 50% / 50% 46% 54% 50%;
+    background: radial-gradient(circle, var(--aura-color, rgba(80,110,255,0.35)), transparent 70%);
+    filter: blur(10px);
+    animation: aura-morph 6s ease-in-out infinite;
+    transition: background 1.2s ease;
+  }
+
+  /* The sphere: crisp circular clip so the rim stays sharp, with a
+     liquid color surface inside that slowly drifts/rotates. */
+  #sphere-clip {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    overflow: hidden;
+    position: relative;
+    background: #050015;
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.9),
+      0 0 16px 4px var(--rim-glow, rgba(120, 160, 255, 0.85)),
+      0 0 32px 10px var(--rim-glow-soft, rgba(120, 80, 255, 0.4));
+    animation: pulse var(--pulse-speed, 2.4s) ease-in-out infinite;
+    transition: box-shadow 1.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #sphere-color {
+    position: absolute;
+    inset: -15%;
+    background:
+      radial-gradient(circle at 25% 75%, var(--c2, #ff4fd8) 0%, transparent 45%),
+      radial-gradient(circle at 75% 25%, var(--c1, #3fd0ff) 0%, transparent 50%),
+      linear-gradient(135deg, var(--c1, #1e6bff) 0%, var(--c3, #3a2bd9) 60%, #0a0a30 100%);
+    animation: liquid-shift 7s ease-in-out infinite;
+    transition: background 1.2s ease;
+  }
+
+  #brand {
+    position: relative;
+    z-index: 2;
+    font-size: 17px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.95);
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+    user-select: none;
+  }
+
+  #phase-label {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    color: var(--rim-glow, #78a0ff);
+    text-transform: uppercase;
+    opacity: 0.9;
+    transition: color 1.2s ease, opacity 0.4s ease;
+    user-select: none;
+  }
+
+  @keyframes liquid-shift {
+    0%   { transform: translate(0%, 0%) rotate(0deg); }
+    50%  { transform: translate(-6%, 4%) rotate(10deg); }
+    100% { transform: translate(0%, 0%) rotate(0deg); }
+  }
+
+  @keyframes aura-morph {
+    0%, 100% { border-radius: 46% 54% 50% 50% / 50% 46% 54% 50%; transform: scale(1) rotate(0deg); }
+    50%      { border-radius: 54% 46% 50% 50% / 50% 54% 46% 50%; transform: scale(1.1) rotate(8deg); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.035); }
+  }
+
+  /* Phases - colors drift via CSS vars, transitions handle the smooth
+     blend between phases instead of a hard cut. */
+
+  .state-idle #sphere-clip {
+    --c1: #2f6f9a;
+    --c2: #6a3f9a;
+    --c3: #1b2a55;
+    --rim-glow: rgba(100, 140, 200, 0.5);
+    --rim-glow-soft: rgba(100, 90, 180, 0.25);
+    --pulse-speed: 4.5s;
+  }
+  .state-idle #aura { --aura-color: rgba(80, 110, 180, 0.22); }
+  .state-idle #sphere-color { animation-duration: 10s; filter: saturate(0.8) brightness(0.85); }
+
+  .state-listening #sphere-clip {
+    --c1: #3fd0ff;
+    --c2: #ff4fd8;
+    --c3: #2a3bd9;
+    --rim-glow: rgba(120, 170, 255, 0.9);
+    --rim-glow-soft: rgba(120, 80, 255, 0.45);
+    --pulse-speed: 2.2s;
+  }
+  .state-listening #aura { --aura-color: rgba(80, 130, 255, 0.4); }
+  .state-listening #sphere-color { animation-duration: 7s; filter: saturate(1.1); }
+
+  .state-speaking #sphere-clip {
+    --c1: #ff7ae0;
+    --c2: #ffae3f;
+    --c3: #c92bd9;
+    --rim-glow: rgba(255, 120, 220, 1);
+    --rim-glow-soft: rgba(255, 130, 80, 0.5);
+    --pulse-speed: 0.9s;
+  }
+  .state-speaking #aura { --aura-color: rgba(255, 100, 200, 0.45); }
+  .state-speaking #sphere-color { animation-duration: 2.5s; filter: saturate(1.3) brightness(1.15); }
+</style>
+</head>
+<body>
+  <div id="stage" class="state-idle">
+    <div id="aura"></div>
+    <div id="sphere-clip">
+      <div id="sphere-color"></div>
+      <div id="brand">Evo</div>
+    </div>
+    <div id="phase-label">Idle</div>
+  </div>
+
+  <script>
+    const PHASE_TEXT = {
+      idle: 'Idle',
+      listening: 'Listening...',
+      speaking: 'Speaking...'
+    };
+
+    function setState(state) {
+      const stage = document.getElementById('stage');
+      const label = document.getElementById('phase-label');
+
+      stage.className = 'state-' + state;
+
+      label.style.opacity = '0';
+      setTimeout(() => {
+        label.textContent = PHASE_TEXT[state] || state;
+        label.style.opacity = '0.9';
+      }, 200);
+    }
+  </script>
+</body>
+</html>
